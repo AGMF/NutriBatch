@@ -440,6 +440,8 @@
 	}
 
 	.section-title {
+		--title-hue-spread: 20;
+		--title-hue-shift: 0;
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
@@ -457,9 +459,18 @@
 		border-radius: var(--radius-full);
 		background: linear-gradient(
 			to bottom,
-			var(--primary-deco),
-			var(--accent-deco)
+			hsl(from var(--primary-deco) calc(h + var(--title-hue-shift)) s l),
+			hsl(from var(--accent-deco) calc(h + var(--title-hue-shift)) s l)
 		);
+	}
+
+	@supports (width: random(0px, 1px)) {
+		.section-title {
+			--title-hue-shift: random(
+				calc(-1 * var(--title-hue-spread)),
+				var(--title-hue-spread)
+			);
+		}
 	}
 
 	.filters {
@@ -2173,15 +2184,62 @@
 		align-items: start;
 	}
 
+	.diet-day__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin-inline-start: auto;
+	}
+
+	.diet-day__action-link {
+		padding: 0.35em 0.9em;
+		font-size: var(--step--1);
+		font-weight: 700;
+		color: var(--primary-ink);
+		background: color-mix(in oklch, var(--primary) 12%, var(--surface));
+		border: 1.5px solid color-mix(in oklch, var(--primary) 40%, var(--border));
+		border-radius: var(--radius-full);
+		text-decoration: none;
+		transition:
+			background-color var(--dur) var(--ease),
+			border-color var(--dur) var(--ease);
+	}
+
+	@media (any-hover: hover) and (any-pointer: fine) {
+		.diet-day__action-link:hover {
+			background: color-mix(in oklch, var(--primary) 22%, var(--surface));
+			border-color: var(--primary);
+		}
+	}
+
+	@media (pointer: coarse) {
+		.diet-day__action-link {
+			min-block-size: 2.5rem;
+			padding-block: 0.55rem;
+		}
+	}
+
 	.diet-day {
+		--day-hue-spread: 20;
+		--day-hue-shift: 0;
+		--day-accent: hsl(from var(--primary) calc(h + var(--day-hue-shift)) s l);
 		display: grid;
 		gap: 0.75rem;
 		padding: clamp(1rem, 2vw, 1.35rem);
 		background: var(--surface);
 		border: 1px solid var(--border);
-		border-block-start: 0.28em solid var(--primary);
+		border-block-start: 0.28em solid var(--day-accent);
 		border-radius: var(--radius-lg);
 		box-shadow: var(--shadow-sm);
+	}
+
+	@supports (width: random(0px, 1px)) {
+		.diet-day {
+			--day-hue-shift: random(
+				calc(-1 * var(--day-hue-spread)),
+				var(--day-hue-spread)
+			);
+		}
 	}
 
 	.diet-day__header {
@@ -2208,35 +2266,6 @@
 	.diet-day__kcal strong {
 		font-weight: 800;
 		color: var(--text);
-	}
-
-	.diet-day__cook-link {
-		margin-inline-start: auto;
-		padding: 0.35em 0.9em;
-		font-size: var(--step--1);
-		font-weight: 700;
-		color: var(--primary-ink);
-		background: color-mix(in oklch, var(--primary) 12%, var(--surface));
-		border: 1.5px solid color-mix(in oklch, var(--primary) 40%, var(--border));
-		border-radius: var(--radius-full);
-		text-decoration: none;
-		transition:
-			background-color var(--dur) var(--ease),
-			border-color var(--dur) var(--ease);
-	}
-
-	@media (any-hover: hover) and (any-pointer: fine) {
-		.diet-day__cook-link:hover {
-			background: color-mix(in oklch, var(--primary) 22%, var(--surface));
-			border-color: var(--primary);
-		}
-	}
-
-	@media (pointer: coarse) {
-		.diet-day__cook-link {
-			min-block-size: 2.5rem;
-			padding-block: 0.55rem;
-		}
 	}
 
 	.diet-meals {
@@ -2283,7 +2312,7 @@
 
 	.diet-recipe {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.5rem 1rem;
 		align-items: center;
 		padding-block: 0.35rem;
@@ -2335,6 +2364,7 @@
 	.diet-recipe__macros {
 		display: flex;
 		flex-wrap: wrap;
+		justify-content: flex-start;
 		gap: 0.3rem;
 	}
 
@@ -2370,16 +2400,6 @@
 		}
 	}
 
-	@media (min-width: 40rem) {
-		.diet-recipe {
-			grid-template-columns: minmax(0, 1fr);
-		}
-
-		.diet-recipe__macros {
-			justify-content: flex-start;
-		}
-	}
-
 	@media (pointer: coarse) {
 		.diet-page__actions .btn {
 			min-block-size: 2.75rem;
@@ -2393,7 +2413,8 @@
 				.diet-summary__item,
 				.diet-day,
 				.diet-meal,
-				.diet-recipe__macros li
+				.diet-recipe__macros li,
+				.diet-day__action-link
 			) {
 			corner-shape: squircle;
 		}
@@ -2840,7 +2861,7 @@
 	.status,
 	.cooking,
 	.diet-page__actions,
-	.diet-day__cook-link,
+	.diet-day__actions,
 	.shopping-page__header,
 	.shopping-page__summary,
 	button,
@@ -2977,7 +2998,7 @@
 	.diet-summary__item {
 		background: none !important;
 		border: 1px solid #bbb !important;
-		border-radius: 3px !important;
+		border-radius: 15px !important;
 		box-shadow: none !important;
 		padding: 0.25cm !important;
 	}
@@ -3001,7 +3022,7 @@
 		background: none !important;
 		border: 1px solid #bbb !important;
 		border-block-start: 3px solid #000 !important;
-		border-radius: 3px !important;
+		border-radius: 15px !important;
 		box-shadow: none !important;
 		padding: 0.3cm 0.4cm !important;
 		break-inside: avoid;

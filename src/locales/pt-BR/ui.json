@@ -109,9 +109,13 @@
 		"start_cooking": "Iniciar preparo",
 		"open_shopping": "Lista de compras",
 		"cook_this_day": "Preparar este dia",
+		"shop_this_day": "Comprar para este dia",
 		"summary": {
 			"days": "Dias",
-			"avg_kcal": "Média diária"
+			"avg_kcal": "Média diária",
+			"avg_carbs": "Média carboidratos / dia",
+			"avg_proteins": "Média proteínas / dia",
+			"avg_fats": "Média gorduras totais / dia"
 		},
 		"days": {
 			"sun": "Domingo",

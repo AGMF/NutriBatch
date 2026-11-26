@@ -109,9 +109,13 @@
 		"start_cooking": "Start cooking",
 		"open_shopping": "Shopping list",
 		"cook_this_day": "Cook this day",
+		"shop_this_day": "Shop for this day",
 		"summary": {
 			"days": "Days",
-			"avg_kcal": "Daily average"
+			"avg_kcal": "Daily average",
+			"avg_carbs": "Average carbs / day",
+			"avg_proteins": "Average protein / day",
+			"avg_fats": "Average total fats/ day"
 		},
 		"days": {
 			"sun": "Sunday",

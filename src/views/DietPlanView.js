@@ -27,6 +27,15 @@ export default {
 			return Math.round(totalMacros.value.kcal / plan.value.length);
 		});
 
+        const averageMacros = computed(() => {
+            if (!plan.value.length) return { carbs: 0, proteins: 0, fats: 0 };
+            return {
+                carbs: Math.round(totalMacros.value.carbs / plan.value.length),
+                proteins: Math.round(totalMacros.value.proteins / plan.value.length),
+                fats: Math.round(totalMacros.value.fats / plan.value.length),
+            };
+        });
+
 		const dayName = (dayIndex) => DAY_KEYS[dayIndex] ?? String(dayIndex);
 
 		const formatGram = (amount, unit = "gram") =>
@@ -94,6 +103,7 @@ export default {
 			plan,
 			totalMacros,
 			averageKcal,
+            averageMacros,
 			dayName,
 			formatGram,
 			formatNutrientValue,
@@ -157,16 +167,16 @@ export default {
                         <strong class="diet-summary__value">{{ averageKcal }} kcal</strong>
                     </div>
                     <div class="diet-summary__item">
-                        <span class="diet-summary__label">{{ $t('ui:nutrition.nutrients.carbs') }}</span>
-                        <strong class="diet-summary__value">{{ formatNutrientValue(totalMacros.carbs) }} g</strong>
+                        <span class="diet-summary__label">{{ $t('ui:diet.summary.avg_carbs') }}</span>
+                        <strong class="diet-summary__value">{{ formatNutrientValue(averageMacros.carbs) }} g</strong>
                     </div>
                     <div class="diet-summary__item">
-                        <span class="diet-summary__label">{{ $t('ui:nutrition.nutrients.proteins') }}</span>
-                        <strong class="diet-summary__value">{{ formatNutrientValue(totalMacros.proteins) }} g</strong>
+                        <span class="diet-summary__label">{{ $t('ui:diet.summary.avg_proteins') }}</span>
+                        <strong class="diet-summary__value">{{ formatNutrientValue(averageMacros.proteins) }} g</strong>
                     </div>
                     <div class="diet-summary__item">
-                        <span class="diet-summary__label">{{ $t('ui:nutrition.nutrients.fats') }}</span>
-                        <strong class="diet-summary__value">{{ formatNutrientValue(totalMacros.fats) }} g</strong>
+                        <span class="diet-summary__label">{{ $t('ui:diet.summary.avg_fats') }}</span>
+                        <strong class="diet-summary__value">{{ formatNutrientValue(averageMacros.fats) }} g</strong>
                     </div>
                 </div>
 
@@ -178,11 +188,18 @@ export default {
                                 <strong>{{ formatKcal(day.totalKcal) }}</strong>
                                 / {{ formatKcal(day.targetKcal) }} kcal
                             </p>
-                            <router-link
-                                :to="{ name: 'cooking', params: { scope: 'day-' + day.day } }"
-                                class="diet-day__cook-link">
-                                {{ $t('ui:diet.cook_this_day') }}
-                            </router-link>
+                            <div class="diet-day__actions">
+                                <router-link
+                                    :to="{ name: 'shopping', query: { scope: 'day-' + day.day } }"
+                                    class="diet-day__action-link">
+                                    {{ $t('ui:diet.shop_this_day') }}
+                                </router-link>
+                                <router-link
+                                    :to="{ name: 'cooking', params: { scope: 'day-' + day.day } }"
+                                    class="diet-day__action-link">
+                                    {{ $t('ui:diet.cook_this_day') }}
+                                </router-link>
+                            </div>
                         </header>
 
                         <ol class="diet-meals">
