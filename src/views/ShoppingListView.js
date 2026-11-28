@@ -1,5 +1,5 @@
 import { useRoute } from "vueRouter";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, inject } from "vue";
 import { useLocale } from "../composables/useLocale.js";
 import { supabase } from "../lib/supabase.js";
 import { planner } from "../stores/planner.js";
@@ -7,6 +7,7 @@ import { generateDietPlan } from "../utils/mealPlanner.js";
 import { loadRecipesForPlan, loadPurchaseRules } from "../utils/mealPlannerData.js";
 import { buildShoppingList } from "../utils/shoppingList.js";
 import { sortTranslated } from "../i18n.js";
+import { formatQuantity } from "../utils/measurement.js";
 
 const OWNED_KEY = "nutribatch:shopping-owned";
 const DAY_NAMES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -70,6 +71,11 @@ export default {
 			return sortTranslated(withOwned, getIngredientKey);
 		});
 
+		const system = computed(() => {
+			void currentLocale.value;
+			return inject("getMeasurementSystem")(currentLocale.value);
+		});
+
 		const pendingCount = computed(() => visibleItems.value.filter((i) => !i.owned).length);
 
 		const ownedCount = computed(() => visibleItems.value.filter((i) => i.owned).length);
@@ -103,30 +109,12 @@ export default {
 				style: "unit",
 				unit,
 				unitDisplay: display,
+				maximumFractionDigits: display === "short" ? 1 : 2,
 			}).format(value);
 
-		const formatQuantity = (qty, unit) => {
-			switch (unit) {
-				case "gram":
-					return qty >= 1000
-						? numberFormat("kilogram", qty / 1000, "short")
-						: numberFormat("gram", qty);
-				case "milliliter":
-					return qty >= 1000
-						? numberFormat("liter", qty / 1000, "short")
-						: numberFormat("milliliter", qty);
-				case "kilogram":
-					return numberFormat("kilogram", qty, "short");
-				case "liter":
-					return numberFormat("liter", qty, "short");
-				default:
-					return `${qty} ${unit}`;
-			}
-		};
+		const formatPurchase = (item) => formatQuantity(item.purchaseQuantity, item.purchaseUnit, system.value, numberFormat);
 
-		const formatPurchase = (item) => formatQuantity(item.purchaseQuantity, item.purchaseUnit);
-
-		const formatNeeded = (item) => formatQuantity(Math.ceil(item.totalQuantity), item.unit);
+		const formatNeeded = (item) => formatQuantity(Math.ceil(item.totalQuantity), item.unit, system.value, numberFormat);
 
 		const print = () => window.print();
 

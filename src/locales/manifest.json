@@ -14,5 +14,9 @@
 		"pt-PT": ["pt-BR"],
 		"pt": ["pt-BR"],
 		"default": ["pt-BR"]
-	}
+	},
+	"measurementSystems": {
+		"en-US": "imperial"
+	},
+	"defaultMeasurementSystem": "metric"
 }

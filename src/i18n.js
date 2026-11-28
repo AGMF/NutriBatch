@@ -72,7 +72,7 @@ export const initI18n = async () => {
 		bumpI18n();
 	});
 
-	return i18next;
+	return { i18next, manifest };
 };
 
 const createTranslatedComparator = (
