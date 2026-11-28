@@ -12,7 +12,9 @@ const toBaseUnit = (qty, from, to, conversions) => {
 const resolveScale = (recipe, portions) => {
 	const portion = portions[recipe.id];
 	if (portion == null || portion <= 0) return 0;
-	const cookedWeight = Number(recipe.cooked_weight_grams ?? recipe.total_yield_grams);
+	const cookedWeight = Number(
+		recipe.cooked_weight_grams ?? recipe.total_yield_grams,
+	);
 	if (!(cookedWeight > 0)) return 0;
 	return portion / cookedWeight;
 };
@@ -50,7 +52,8 @@ const aggregate = (recipes, portions) => {
 };
 
 const pickPackage = (item, defaults) => {
-	const fromIngredient = item.packages.find((p) => p.is_default) ?? item.packages[0];
+	const fromIngredient =
+		item.packages.find((p) => p.is_default) ?? item.packages[0];
 	if (fromIngredient) {
 		return {
 			package_amount: Number(fromIngredient.package_amount),

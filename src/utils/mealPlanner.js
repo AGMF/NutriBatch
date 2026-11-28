@@ -43,7 +43,8 @@ const getRecipeMealRoles = (recipe) => {
 			continue;
 		}
 		if (entry?.code_key) {
-			const fallback = DEFAULT_MEAL_ROLE_WEIGHTS[entry.code_key] ?? DEFAULT_MEAL_ROLE_WEIGHT;
+			const fallback =
+				DEFAULT_MEAL_ROLE_WEIGHTS[entry.code_key] ?? DEFAULT_MEAL_ROLE_WEIGHT;
 			const w = Number(entry.weight);
 			result.push({
 				code_key: entry.code_key,
@@ -68,17 +69,21 @@ const getEffectiveWeight = (recipe) => {
 };
 
 const computeNutrition = (recipeRow, recipeIngredientRows, ingredientsById) => {
-	let kcal = 0, proteins = 0, carbs = 0, fats = 0, rawGrams = 0;
+	let kcal = 0,
+		proteins = 0,
+		carbs = 0,
+		fats = 0,
+		rawGrams = 0;
 
 	for (const link of recipeIngredientRows ?? []) {
 		const ing = ingredientsById.get(link.ingredient_id);
 		if (!ing) continue;
 		const qty = Number(link.quantity_grams) || 0;
 		const factor = qty / 100;
-		kcal     += Number(ing.calories_100g) * factor;
+		kcal += Number(ing.calories_100g) * factor;
 		proteins += Number(ing.proteins_100g) * factor;
-		carbs    += Number(ing.carbs_100g)    * factor;
-		fats     += Number(ing.fats_100g)     * factor;
+		carbs += Number(ing.carbs_100g) * factor;
+		fats += Number(ing.fats_100g) * factor;
 		rawGrams += qty;
 	}
 
@@ -86,7 +91,10 @@ const computeNutrition = (recipeRow, recipeIngredientRows, ingredientsById) => {
 	const cookedGrams = rawGrams * yieldFactor;
 	if (cookedGrams <= 0) {
 		return {
-			calories_100g: 0, proteins_100g: 0, carbs_100g: 0, fats_100g: 0,
+			calories_100g: 0,
+			proteins_100g: 0,
+			carbs_100g: 0,
+			fats_100g: 0,
 			cooked_weight_grams: 0,
 		};
 	}
@@ -120,9 +128,7 @@ export const buildRecipe = (
 			if (!role) return null;
 			const override = link.weight_override;
 			const weight =
-				override != null
-					? Number(override)
-					: Number(role.default_weight);
+				override != null ? Number(override) : Number(role.default_weight);
 			return { code_key: role.code_key, weight };
 		})
 		.filter(Boolean);
@@ -295,10 +301,7 @@ const balanceByMealRole = (slots, selectedRecipes, mealRoles) => {
 
 				const score =
 					timeFitScore(recipe, slot.lateness) +
-					portionFitScore(
-						recipe,
-						slot.targetKcal / (slot.recipes.length + 1),
-					) -
+					portionFitScore(recipe, slot.targetKcal / (slot.recipes.length + 1)) -
 					(sameDay ? SAME_DAY_REPEAT_PENALTY : 0) -
 					totalUses * USAGE_COUNT_PENALTY;
 				if (score > bestScore) {
@@ -385,7 +388,8 @@ const computeRecipeTargets = (slot) => {
 
 const materializeSlot = (slot) => {
 	const targets = computeRecipeTargets(slot);
-	const fallbackTarget = slot.recipes.length > 0 ? slot.targetKcal / slot.recipes.length : 0;
+	const fallbackTarget =
+		slot.recipes.length > 0 ? slot.targetKcal / slot.recipes.length : 0;
 
 	const recipes = slot.recipes.map((recipe) => {
 		const targetKcal = targets.get(recipe.id) ?? fallbackTarget;
@@ -466,7 +470,10 @@ export const generateDietPlan = (selectedRecipes, setup) => {
 };
 
 export const summarizePlanMacros = (plan) => {
-	let carbs = 0, proteins = 0, fats = 0, kcal = 0;
+	let carbs = 0,
+		proteins = 0,
+		fats = 0,
+		kcal = 0;
 	for (const day of plan) {
 		for (const meal of day.meals) {
 			for (const recipe of meal.recipes) {

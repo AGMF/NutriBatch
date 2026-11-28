@@ -26,14 +26,14 @@ export default {
 			return Math.round(totalMacros.value.kcal / plan.value.length);
 		});
 
-        const averageMacros = computed(() => {
-            if (!plan.value.length) return { carbs: 0, proteins: 0, fats: 0 };
-            return {
-                carbs: Math.round(totalMacros.value.carbs / plan.value.length),
-                proteins: Math.round(totalMacros.value.proteins / plan.value.length),
-                fats: Math.round(totalMacros.value.fats / plan.value.length),
-            };
-        });
+		const averageMacros = computed(() => {
+			if (!plan.value.length) return { carbs: 0, proteins: 0, fats: 0 };
+			return {
+				carbs: Math.round(totalMacros.value.carbs / plan.value.length),
+				proteins: Math.round(totalMacros.value.proteins / plan.value.length),
+				fats: Math.round(totalMacros.value.fats / plan.value.length),
+			};
+		});
 
 		const dayName = (dayIndex) => DAY_KEYS[dayIndex] ?? String(dayIndex);
 
@@ -90,7 +90,7 @@ export default {
 			plan,
 			totalMacros,
 			averageKcal,
-            averageMacros,
+			averageMacros,
 			dayName,
 			formatGram,
 			formatNutrientValue,

@@ -1,13 +1,16 @@
 import { useRoute } from "vueRouter";
-import { computed, onMounted, ref, inject } from "vue";
+import { computed, inject, onMounted, ref } from "vue";
 import { useLocale } from "../composables/useLocale.js";
+import { sortTranslated } from "../i18n.js";
 import { supabase } from "../lib/supabase.js";
 import { planner } from "../stores/planner.js";
 import { generateDietPlan } from "../utils/mealPlanner.js";
-import { loadRecipesForPlan, loadPurchaseRules } from "../utils/mealPlannerData.js";
-import { buildShoppingList } from "../utils/shoppingList.js";
-import { sortTranslated } from "../i18n.js";
+import {
+	loadPurchaseRules,
+	loadRecipesForPlan,
+} from "../utils/mealPlannerData.js";
 import { formatQuantity } from "../utils/measurement.js";
+import { buildShoppingList } from "../utils/shoppingList.js";
 
 const OWNED_KEY = "nutribatch:shopping-owned";
 const DAY_NAMES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -76,9 +79,13 @@ export default {
 			return inject("getMeasurementSystem")(currentLocale.value);
 		});
 
-		const pendingCount = computed(() => visibleItems.value.filter((i) => !i.owned).length);
+		const pendingCount = computed(
+			() => visibleItems.value.filter((i) => !i.owned).length,
+		);
 
-		const ownedCount = computed(() => visibleItems.value.filter((i) => i.owned).length);
+		const ownedCount = computed(
+			() => visibleItems.value.filter((i) => i.owned).length,
+		);
 
 		const scopeKind = computed(() => {
 			const scope = route.query.scope;
@@ -112,9 +119,21 @@ export default {
 				maximumFractionDigits: display === "short" ? 1 : 2,
 			}).format(value);
 
-		const formatPurchase = (item) => formatQuantity(item.purchaseQuantity, item.purchaseUnit, system.value, numberFormat);
+		const formatPurchase = (item) =>
+			formatQuantity(
+				item.purchaseQuantity,
+				item.purchaseUnit,
+				system.value,
+				numberFormat,
+			);
 
-		const formatNeeded = (item) => formatQuantity(Math.ceil(item.totalQuantity), item.unit, system.value, numberFormat);
+		const formatNeeded = (item) =>
+			formatQuantity(
+				Math.ceil(item.totalQuantity),
+				item.unit,
+				system.value,
+				numberFormat,
+			);
 
 		const print = () => window.print();
 
