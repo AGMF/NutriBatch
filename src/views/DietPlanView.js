@@ -1,11 +1,10 @@
 import { useRouter } from "vueRouter";
 import { computed, onMounted, ref } from "vue";
 import { useLocale } from "../composables/useLocale.js";
-import { sortTranslated } from "../i18n.js";
 import { supabase } from "../lib/supabase.js";
 import { planner } from "../stores/planner.js";
 import { generateDietPlan, summarizePlanMacros } from "../utils/mealPlanner.js";
-import { BASE_SELECT_FIELDS, transformRecipe } from "../utils/recipes.js";
+import { loadRecipesForPlan } from "../utils/mealPlannerData.js";
 
 const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
@@ -72,19 +71,7 @@ export default {
 			}
 
 			try {
-				const { data, error: fetchError } = await supabase
-					.from("recipes")
-					.select(BASE_SELECT_FIELDS)
-					.in("id", ids);
-
-				if (fetchError) throw fetchError;
-
-				const sortNutrientKey = (n) => `ui:nutrition.nutrients.${n.key}`;
-				recipes.value = (data || []).map((recipe) =>
-					transformRecipe(recipe, [], (nutrients) =>
-						sortTranslated(nutrients, sortNutrientKey),
-					),
-				);
+				recipes.value = await loadRecipesForPlan(supabase, ids);
 			} catch (err) {
 				error.value = err;
 			} finally {

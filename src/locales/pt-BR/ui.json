@@ -220,7 +220,7 @@
 		"retry": "Tentar novamente"
 	},
 	"errors": {
-		"network": "não foi possível conectar ao servidor",
-		"unknown": "falha inesperada"
+		"network": "Não foi possível conectar ao servidor",
+		"unknown": "Falha inesperada"
 	}
 }

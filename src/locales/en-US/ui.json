@@ -220,7 +220,7 @@
 		"retry": "Try again"
 	},
 	"errors": {
-		"network": "unable to reach the server",
-		"unknown": "an unexpected error occurred"
+		"network": "Unable to reach the server",
+		"unknown": "An unexpected error occurred"
 	}
 }
