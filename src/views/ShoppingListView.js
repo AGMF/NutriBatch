@@ -4,8 +4,9 @@ import { useLocale } from "../composables/useLocale.js";
 import { supabase } from "../lib/supabase.js";
 import { planner } from "../stores/planner.js";
 import { generateDietPlan } from "../utils/mealPlanner.js";
-import { BASE_SELECT_FIELDS, transformRecipe } from "../utils/recipes.js";
+import { loadRecipesForPlan, loadPurchaseRules } from "../utils/mealPlannerData.js";
 import { buildShoppingList } from "../utils/shoppingList.js";
+import { sortTranslated } from "../i18n.js";
 
 const OWNED_KEY = "nutribatch:shopping-owned";
 const DAY_NAMES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -40,12 +41,14 @@ const computePortions = (plan) => {
 
 const filterPlanByScope = (plan, scope) => {
 	if (!scope || scope === "lote") return plan;
-	const match = /^day-(\d)$/.exec(scope);
+	const match = /^day-(\d+)$/.exec(scope);
 	if (!match) return plan;
 	const dayIndex = Number(match[1]);
-	const filtered = plan.filter((d) => d.day === dayIndex);
-	return filtered.length ? filtered : plan;
+	const filtered = plan.filter((d) => Number(d.day) === dayIndex);
+	return filtered;
 };
+
+const getIngredientKey = (item) => `ingredients:${item.nameKey}`;
 
 export default {
 	name: "ShoppingListView",
@@ -58,41 +61,34 @@ export default {
 		const loading = ref(true);
 		const error = ref(null);
 
-		const visibleItems = computed(() =>
-			items.value.map((item) => ({
+		const visibleItems = computed(() => {
+			void currentLocale.value;
+			const withOwned = items.value.map((item) => ({
 				...item,
 				owned: owned.value.has(item.codeKey),
-			})),
-		);
+			}));
+			return sortTranslated(withOwned, getIngredientKey);
+		});
 
-		const pendingCount = computed(
-			() => visibleItems.value.filter((i) => !i.owned).length,
-		);
+		const pendingCount = computed(() => visibleItems.value.filter((i) => !i.owned).length);
 
-		const ownedCount = computed(
-			() => visibleItems.value.filter((i) => i.owned).length,
-		);
+		const ownedCount = computed(() => visibleItems.value.filter((i) => i.owned).length);
 
 		const scopeKind = computed(() => {
 			const scope = route.query.scope;
 			if (!scope || scope === "lote") return "lote";
-			const match = /^day-(\d)$/.exec(scope);
-			if (match) return "day";
-			return "lote";
+			return /^day-(\d+)$/.test(scope) ? "day" : "lote";
 		});
 
 		const scopeDay = computed(() => {
-			const scope = route.query.scope;
-			if (!scope) return null;
-			const match = /^day-(\d)$/.exec(scope);
+			const match = /^day-(\d+)$/.exec(route.query.scope ?? "");
 			if (!match) return null;
 			return DAY_NAMES[Number(match[1])] ?? null;
 		});
 
 		const toggleOwned = (codeKey) => {
 			const next = new Set(owned.value);
-			if (next.has(codeKey)) next.delete(codeKey);
-			else next.add(codeKey);
+			next.has(codeKey) ? next.delete(codeKey) : next.add(codeKey);
 			owned.value = next;
 			saveOwned(next);
 		};
@@ -109,29 +105,28 @@ export default {
 				unitDisplay: display,
 			}).format(value);
 
-		const formatPurchase = (item) => {
-			const q = item.purchaseQuantity;
-			const u = item.purchaseUnit;
-			if (u === "g") {
-				return q >= 1000
-					? numberFormat("kilogram", q / 1000, "short")
-					: numberFormat("gram", q);
+		const formatQuantity = (qty, unit) => {
+			switch (unit) {
+				case "gram":
+					return qty >= 1000
+						? numberFormat("kilogram", qty / 1000, "short")
+						: numberFormat("gram", qty);
+				case "milliliter":
+					return qty >= 1000
+						? numberFormat("liter", qty / 1000, "short")
+						: numberFormat("milliliter", qty);
+				case "kilogram":
+					return numberFormat("kilogram", qty, "short");
+				case "liter":
+					return numberFormat("liter", qty, "short");
+				default:
+					return `${qty} ${unit}`;
 			}
-			if (u === "ml") {
-				return q >= 1000
-					? numberFormat("liter", q / 1000, "short")
-					: numberFormat("milliliter", q);
-			}
-			return `${Math.ceil(q)} ${u}`;
 		};
 
-		const formatNeeded = (item) => {
-			const q = Math.ceil(item.totalQuantity);
-			const u = item.unit;
-			if (u === "g") return numberFormat("gram", q);
-			if (u === "ml") return numberFormat("milliliter", q);
-			return `${q} ${u}`;
-		};
+		const formatPurchase = (item) => formatQuantity(item.purchaseQuantity, item.purchaseUnit);
+
+		const formatNeeded = (item) => formatQuantity(Math.ceil(item.totalQuantity), item.unit);
 
 		const print = () => window.print();
 
@@ -146,18 +141,16 @@ export default {
 					return;
 				}
 
-				const { data, error: fetchError } = await supabase
-					.from("recipes")
-					.select(BASE_SELECT_FIELDS)
-					.in("id", ids);
-				if (fetchError) throw fetchError;
+				const [recipes, rules] = await Promise.all([
+					loadRecipesForPlan(supabase, ids),
+					loadPurchaseRules(supabase),
+				]);
 
-				const recipes = (data ?? []).map((r) => transformRecipe(r, []));
 				const plan = generateDietPlan(recipes, planner);
 				const scopedPlan = filterPlanByScope(plan, route.query.scope);
 				const portions = computePortions(scopedPlan);
 
-				items.value = buildShoppingList(recipes, portions);
+				items.value = buildShoppingList(recipes, portions, rules);
 			} catch (err) {
 				error.value = err;
 			} finally {

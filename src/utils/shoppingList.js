@@ -1,67 +1,23 @@
-const PURCHASE_UNITS = {
-	rice: { amount: 1000, unit: "g", label: "1 kg" },
-	pasta: { amount: 500, unit: "g", label: "500 g" },
-	flour: { amount: 1000, unit: "g", label: "1 kg" },
-	sugar: { amount: 1000, unit: "g", label: "1 kg" },
-	salt: { amount: 1000, unit: "g", label: "1 kg" },
-	oil: { amount: 900, unit: "ml", label: "900 ml" },
-	milk: { amount: 1000, unit: "ml", label: "1 L" },
-	eggs: { amount: 12, unit: "un", label: "dúzia" },
-	butter: { amount: 200, unit: "g", label: "200 g" },
-	chicken: { amount: 1000, unit: "g", label: "1 kg" },
-	beef: { amount: 1000, unit: "g", label: "1 kg" },
-	onion: { amount: 1000, unit: "g", label: "1 kg" },
-	tomato: { amount: 1000, unit: "g", label: "1 kg" },
-	garlic: { amount: 100, unit: "g", label: "100 g" },
-};
+const DEFAULT_PACKAGE = { package_amount: 1, package_unit: "kilogram" };
 
-const DEFAULT_PURCHASE = { amount: 100, unit: "g", label: "100 g" };
-
-const UNIT_TO_GRAMS = {
-	g: 1,
-	gram: 1,
-	grams: 1,
-	kg: 1000,
-	kilogram: 1000,
-	kilograms: 1000,
-	mg: 0.001,
-	oz: 28.35,
-	lb: 453.6,
-	ml: 1,
-	milliliter: 1,
-	milliliters: 1,
-	l: 1000,
-	liter: 1000,
-	liters: 1000,
-	tsp: 5,
-	tbsp: 15,
-	cup: 240,
-};
-
-const convertToRuleUnit = (qty, fromUnit, ruleUnit) => {
-	if (fromUnit === ruleUnit) return qty;
-	const from = (fromUnit ?? "g").toLowerCase();
-
-	if (ruleUnit === "un") {
-		const grams = qty * (UNIT_TO_GRAMS[from] ?? 1);
-		return grams / 50;
-	}
-	if (from === "un") return qty * 50;
-
-	return qty * (UNIT_TO_GRAMS[from] ?? 1);
+const toBaseUnit = (qty, from, to, conversions) => {
+	if (from === to) return qty;
+	const direct = conversions.get(`${from}:${to}`);
+	if (direct != null) return qty * direct;
+	const inverse = conversions.get(`${to}:${from}`);
+	if (inverse != null && inverse > 0) return qty / inverse;
+	if (inverse != null && inverse > 0) return qty / inverse;
 };
 
 const resolveScale = (recipe, portions) => {
 	const portion = portions[recipe.id];
-
-	if (portion == null) return 1;
-	if (!(portion > 0)) return 0;
-	if (!(recipe.total_yield_grams > 0)) return 0;
-
-	return portion / recipe.total_yield_grams;
+	if (portion == null || portion <= 0) return 0;
+	const cookedWeight = Number(recipe.cooked_weight_grams ?? recipe.total_yield_grams);
+	if (!(cookedWeight > 0)) return 0;
+	return portion / cookedWeight;
 };
 
-const aggregate = (recipes, portions = {}) => {
+const aggregate = (recipes, portions) => {
 	const map = new Map();
 
 	for (const recipe of recipes) {
@@ -71,20 +27,19 @@ const aggregate = (recipes, portions = {}) => {
 		for (const ri of recipe.recipe_ingredients ?? []) {
 			const ing = ri.ingredients;
 			if (!ing?.code_key) continue;
+			if (ing.is_purchasable === false) continue;
 
-			const rawQty = Number(ri.quantity_grams) || 0;
-			const qty = rawQty * scale;
+			const qty = (Number(ri.quantity_grams) || 0) * scale;
 			if (qty <= 0) continue;
 
 			const key = ing.code_key;
-			const unit = ing.unit ?? "g";
-
 			if (!map.has(key)) {
 				map.set(key, {
 					codeKey: key,
 					nameKey: key,
-					unit,
+					unit: ing.unit ?? "gram",
 					totalQuantity: 0,
+					packages: ing.packages ?? [],
 				});
 			}
 			map.get(key).totalQuantity += qty;
@@ -94,32 +49,40 @@ const aggregate = (recipes, portions = {}) => {
 	return [...map.values()];
 };
 
-const roundToPurchase = (item) => {
-	const rule = PURCHASE_UNITS[item.codeKey] ?? DEFAULT_PURCHASE;
-	const qtyInRuleUnit = convertToRuleUnit(
+const pickPackage = (item, defaults) => {
+	const fromIngredient = item.packages.find((p) => p.is_default) ?? item.packages[0];
+	if (fromIngredient) {
+		return {
+			package_amount: Number(fromIngredient.package_amount),
+			package_unit: fromIngredient.package_unit,
+		};
+	}
+	return defaults.get(item.unit) ?? DEFAULT_PACKAGE;
+};
+
+const roundToPurchase = (item, defaults, conversions) => {
+	const pkg = pickPackage(item, defaults);
+	const qtyInPkgUnit = toBaseUnit(
 		item.totalQuantity,
 		item.unit,
-		rule.unit,
+		pkg.package_unit,
+		conversions,
 	);
-	const purchaseQuantity = Math.ceil(qtyInRuleUnit / rule.amount) * rule.amount;
+	const multiple = Math.max(1, Math.ceil(qtyInPkgUnit / pkg.package_amount));
 
 	return {
 		...item,
-		purchaseQuantity,
-		purchaseUnit: rule.unit,
-		purchaseLabel: rule.label,
+		purchaseQuantity: multiple * pkg.package_amount,
+		purchaseUnit: pkg.package_unit,
 	};
 };
 
-export const buildShoppingList = (recipes, portions) => {
+export const buildShoppingList = (recipes, portions, rules) => {
 	if (!Array.isArray(recipes) || recipes.length === 0) return [];
+	const { defaultPackages, conversions } = rules;
+	const scoped = recipes.filter((r) => portions[r.id] != null);
 
-	const scopedRecipes =
-		portions != null ? recipes.filter((r) => portions[r.id] != null) : recipes;
-
-	return aggregate(scopedRecipes, portions ?? {})
-		.map(roundToPurchase)
+	return aggregate(scoped, portions)
+		.map((item) => roundToPurchase(item, defaultPackages, conversions))
 		.sort((a, b) => a.nameKey.localeCompare(b.nameKey));
 };
-
-export { DEFAULT_PURCHASE, PURCHASE_UNITS };

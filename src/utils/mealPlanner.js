@@ -12,11 +12,11 @@ const MIN_RECIPES_PER_MEAL_FALLBACK = 2;
 const DIVERSITY_BONUS = 4;
 
 const DEFAULT_MEAL_ROLE_WEIGHTS = {
-	principal: 0.6,
-	acompanhamento: 0.3,
-	entrada: 0.15,
-	salada: 0.15,
-	sobremesa: 0.15,
+	main: 0.6,
+	side: 0.3,
+	appetizer: 0.15,
+	salad: 0.15,
+	dessert: 0.15,
 };
 const DEFAULT_MEAL_ROLE_WEIGHT = 0.2;
 

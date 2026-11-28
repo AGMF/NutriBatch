@@ -2745,6 +2745,10 @@
 		overflow-wrap: break-word;
 	}
 
+	.shopping-item__name::first-letter {
+		text-transform: uppercase;
+	}
+
 	.shopping-item__needed {
 		font-size: var(--step--1);
 		font-weight: 600;
